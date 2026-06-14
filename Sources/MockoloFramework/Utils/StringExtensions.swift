@@ -55,7 +55,6 @@ extension String {
     static let anyObject = "AnyObject"
     static let optional = "Optional"
     static let fatalError = "fatalError"
-    static let available = "available"
     static let `public` = "public"
     static let `open` = "open"
     static let initializer = "init"
@@ -119,6 +118,7 @@ extension String {
     static let arrayTypeSugarName = "[]"
     static let dictionaryTypeSugarName = "[:]"
     static let optionalTypeSugarName = "?"
+    static let optionalAutounwrappedTypeSugarName = "!"
 
     var safeName: String {
         var text = self
@@ -224,14 +224,7 @@ extension String {
     }
 }
 
-let separatorsForDisplay = CharacterSet(charactersIn: "<>[] :,()_-.&@#!{}@+\"\'")
-let separatorsForLiterals = CharacterSet(charactersIn: "?<>[] :,()_-.&@#!{}@+\"\'")
-
 extension StringProtocol {
-    var isNotEmpty: Bool {
-        return !isEmpty
-    }
-
     var capitalizeFirstLetter: String {
         return prefix(1).capitalized + dropFirst()
     }
@@ -250,19 +243,6 @@ extension StringProtocol {
         }
 
         return false
-    }
-
-    var literalComponents: [String] {
-        return self.components(separatedBy: separatorsForLiterals)
-    }
-
-    var displayableComponents: [String] {
-        let ret = self.replacingOccurrences(of: "?", with: "Optional")
-        return ret.components(separatedBy: separatorsForDisplay).filter {!$0.isEmpty}
-    }
-
-    var components: [String] {
-        return self.components(separatedBy: separatorsForDisplay).filter {!$0.isEmpty}
     }
 
     var asTestableImport: String {
