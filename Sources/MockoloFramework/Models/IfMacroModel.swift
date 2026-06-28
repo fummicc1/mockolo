@@ -31,39 +31,40 @@ enum IfClauseType {
 }
 
 final class IfMacroModel: Model {
-    /// Represents a single clause in a conditional compilation block
-    struct Clause {
-        var type: IfClauseType
-        var entities: [(String, Model)]
-    }
+    /// A member-level conditional-compilation clause: `(overloadingResolvedName, Model)` leaves.
+    typealias Clause = ConditionalBlock<(String, Model)>.Clause
 
-    let clauses: [Clause]
-    let offset: Int64
+    let block: ConditionalBlock<(String, Model)>
+
+    var clauses: [Clause] { block.clauses }
+    var offset: Int64 { block.offset }
 
     var modelType: ModelType {
         .macro
     }
-    
+
     var name: String {
-        clauses.first?.type.condition ?? ""
+        block.clauses.first?.type.condition ?? ""
     }
 
     var fullName: String {
-        clauses.flatMap(\.entities).map { $0.0 }.joined(separator: "_")
+        block.clauses.flatMap(\.elements).map { $0.0 }.joined(separator: "_")
+    }
+
+    init(block: ConditionalBlock<(String, Model)>) {
+        self.block = block
     }
 
     /// Creates an IfMacroModel with multiple clauses
-    init(clauses: [Clause], offset: Int64) {
-        self.clauses = clauses
-        self.offset = offset
+    convenience init(clauses: [Clause], offset: Int64) {
+        self.init(block: ConditionalBlock(clauses: clauses, offset: offset))
     }
 
     /// Initializer for simple #if blocks
     convenience init(name: String,
                      offset: Int64,
                      entities: [(String, Model)]) {
-        let clause = Clause(type: .if(name), entities: entities)
-        self.init(clauses: [clause], offset: offset)
+        self.init(clauses: [Clause(type: .if(name), elements: entities)], offset: offset)
     }
 
     func render(
