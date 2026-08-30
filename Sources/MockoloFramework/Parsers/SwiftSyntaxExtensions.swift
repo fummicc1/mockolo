@@ -252,7 +252,6 @@ extension IfConfigDeclSyntax {
                 }
             }
 
-            // Process entities for this clause
             let uniqueSubModels = uniqueEntities(
                 in: subModels,
                 exclude: [:],
@@ -473,16 +472,13 @@ extension AttributeListSyntax {
 
 extension VariableDeclSyntax {
     func models(with acl: String, metadata: AnnotationMetadata?, processed: Bool) -> [Model] {
-        // Detect whether it's static
         let isStatic = self.modifiers.isStatic
 
-        // Need to access pattern bindings to get name, type, and other info of a var decl
         let varmodels = self.bindings.compactMap { (v: PatternBindingSyntax) -> Model in
             let name = v.pattern.trimmedDescription
             var swiftType: SwiftType?
             var potentialInitParam = false
 
-            // Get the type info and whether it can be a var param for an initializer
             if let vtype = v.typeAnnotation?.type {
                 let type = SwiftType(typeSyntax: vtype)
                 potentialInitParam = name.canBeInitParam(type: type, isStatic: isStatic)
@@ -514,7 +510,6 @@ extension VariableDeclSyntax {
                         storageKind = .computed(.empty)
                     }
                 } else {
-                    // will never happens
                     storageKind = .stored(needsSetCount: false) // fallback
                 }
             case .getter:
@@ -687,7 +682,6 @@ extension FunctionParameterSyntax {
     func model(inInit: Bool, declKind: NominalTypeDeclKind, index: Int) -> ParamModel {
         let label: String
         let name: String
-        // Get label and name of args
         let first = self.firstName.text
         if let second = self.secondName?.text {
             label = first
@@ -825,13 +819,11 @@ final class EntityVisitor: SyntaxVisitor {
     }
 
     override func visit(_ node: IfConfigDeclSyntax) -> SyntaxVisitorContinueKind {
-        // Check if this is a file macro that should be ignored
         if let firstCondition = node.clauses.first?.condition?.trimmedDescription,
            firstCondition == fileMacro {
             return .visitChildren
         }
 
-        // Parse conditional import block recursively
         let block = parseIfConfigDecl(node)
         imports.append(.conditional(block))
         return .skipChildren
@@ -850,12 +842,10 @@ final class EntityVisitor: SyntaxVisitor {
             if let list = cl.elements?.as(CodeBlockItemListSyntax.self) {
                 for el in list {
                     if let importItem = el.item.as(ImportDeclSyntax.self) {
-                        // Simple import
                         if let imp = Import(line: importItem.trimmedDescription) {
                             contents.append(.simple(imp))
                         }
                     } else if let nested = el.item.as(IfConfigDeclSyntax.self) {
-                        // Nested #if block (recursive)
                         let nestedBlock = parseIfConfigDecl(nested)
                         contents.append(.conditional(nestedBlock))
                     }
