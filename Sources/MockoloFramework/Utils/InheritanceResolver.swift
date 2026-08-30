@@ -31,18 +31,12 @@ func lookupEntities(key: String,
                     inheritanceMap: [String: Entity],
                     inheritanceByProtocolMap: [String: Entity]) -> ([Model], [Model], [Attribute], Set<String>, [String]) {
 
-    // Used to keep track of types to be mocked
     var models = [Model]()
-    // Used to keep track of types that were already mocked
     var processedModels = [Model]()
-    // Gather attributes declared in current or parent protocols
     var attributes = [Attribute]()
-    // Gather inherited types declared in current or parent protocols
     var inheritedTypes = Set<String>()
-    // Gather filepaths used for imports
     var paths = [String]()
 
-    // Look up the mock entities of a protocol specified by the name.
     if let current = protocolMap[key] {
         let sub = current.entityNode.subContainer(metadata: current.metadata, declKind: declKind, path: current.filepath, isProcessed: current.isProcessed)
         models.append(contentsOf: sub.members)
@@ -54,7 +48,6 @@ func lookupEntities(key: String,
         
         
         if declKind == .protocol { // TODO: remove this once parent protocol (current decl = classtype) handling is resolved.
-            // If the protocol inherits other protocols, look up their entities as well.
             for parent in current.entityNode.inheritedTypes {
                 if parent != .class, parent != .anyType, parent != .anyObject {
                     let (parentModels, parentProcessedModels, parentAttributes, parentInheritedTypes, parentPaths) = lookupEntities(key: parent, declKind: declKind, protocolMap: protocolMap, inheritanceMap: inheritanceMap, inheritanceByProtocolMap: inheritanceByProtocolMap)
@@ -67,7 +60,6 @@ func lookupEntities(key: String,
             }
         }
     } else if let parentMock = inheritanceMap["\(key)Mock"] ?? inheritanceByProtocolMap[key], declKind == .protocol {
-        // If the parent protocol is not in the protocol map, look it up in the input parent mocks map.
         let sub = parentMock.entityNode.subContainer(metadata: parentMock.metadata, declKind: declKind, path: parentMock.filepath, isProcessed: parentMock.isProcessed)
         processedModels.append(contentsOf: sub.members)
         if !parentMock.isProcessed {
@@ -97,7 +89,6 @@ private func uniquifyDuplicates(group: [String: [Model]],
     var bufferFullNameVisited = [String]()
     for (key, models) in group {
         if let nameByLevelVisited, nameByLevelVisited[key] != nil {
-            // An entity with the given key already exists, so look up a more verbose name for these entities
             let subgroup = Dictionary(grouping: models, by: { (modelElement: Model) -> String in
                 return modelElement.name(by: level + 1)
             })
@@ -107,18 +98,14 @@ private func uniquifyDuplicates(group: [String: [Model]],
             let subresult = uniquifyDuplicates(group: subgroup, level: level+1, nameByLevelVisited: bufferNameByLevelVisited, fullNameVisited: bufferFullNameVisited)
             bufferNameByLevelVisited.merge(subresult, uniquingKeysWith: { $1 })
         } else {
-            // Check if full name has been looked up
             let (unvisited, visited) = models.partitioned(by: { fullNameVisited.contains($0.fullName) })
 
             if let first = unvisited.first {
-                // If not, add it to the fullname map to keep track of duplicates
                 if !visited.isEmpty {
                     bufferFullNameVisited.append(contentsOf: visited.map{$0.fullName})
                 }
                 bufferFullNameVisited.append(first.fullName)
                 
-                // There could be multiple entities with the same name key; add the first one to
-                // a buffer and use a more verbose name key for the rest to differentiate them
                 bufferNameByLevelVisited[key] = first
                 let nextModels = unvisited[1...]
                 let subgroup = Dictionary(grouping: nextModels, by: { (modelElement: Model) -> String in

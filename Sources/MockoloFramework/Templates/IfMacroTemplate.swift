@@ -23,7 +23,6 @@ extension IfMacroModel {
         var lines = [String]()
 
         for clause in clauses {
-            // Render the directive line
             let directive: String
             switch clause.type {
             case .if(let condition):
@@ -35,7 +34,6 @@ extension IfMacroModel {
             }
             lines.append(directive)
 
-            // Render entities in this clause
             let rendered = clause.entities
                 .compactMap { model in
                     model.1.render(
