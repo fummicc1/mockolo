@@ -183,10 +183,8 @@ extension VariableModel {
 
             var mapping = ""
             if !subjectType.isOptional, isWrapperPropertyOptionalOrForceUnwrapped {
-                // If the wrapper property is of type: MyType?/MyType!, but the publisher is of type MyType
                 mapping = ".map { $0! }"
             } else if subjectType.isOptional, !isWrapperPropertyOptionalOrForceUnwrapped {
-                // If the wrapper property is of type: MyType, but the publisher is of type MyType?
                 mapping = ".map { $0 }"
             }
 
@@ -204,8 +202,6 @@ extension VariableModel {
                 defaultValue = subjectDefaultValue
             }
 
-            // Unable to generate default value for this CurrentValueSubject. Default back to PassthroughSubject.
-            //
             if defaultValue == nil {
                 combineSubjectType = .passthroughSubject
             }

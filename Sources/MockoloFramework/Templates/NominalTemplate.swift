@@ -342,11 +342,9 @@ extension NominalModel {
                 continue
             }
 
-            // If there are no constraints on all candidates, use Any automatically.
             if candidates.allSatisfy({ !$0.hasGenericConstraints }) {
                 aliasItems.append("\(1.tab)\(addAcl)\(String.typealias) \(name) = Any\n")
             } else {
-                // The other cases, gather all constraints
                 let typeparameter = mergeAssociatedTypes(
                     name: name,
                     models: candidates.compactMap { $0 as? AssociatedTypeModel }
@@ -378,7 +376,6 @@ extension NominalModel {
 
     // Finds all combine properties that are attempting to use a property wrapper alias
     // and locates the matching property within the class, if one exists.
-    //
     private func processCombineAliases(entities: [(String, Model)]) {
         var variableModels = [VariableModel]()
         var nameToVariableModels = [String: VariableModel]()
@@ -398,7 +395,6 @@ extension NominalModel {
 
             // If a variable member in this entity already exists, link the two together.
             // Otherwise, the user's setup is incorrect and we will fallback to using a PassthroughSubject.
-            //
             if let matchingAliasModel = nameToVariableModels[name] {
                 variableModel.wrapperAliasModel = matchingAliasModel
                 matchingAliasModel.propertyWrapper = wrapper
