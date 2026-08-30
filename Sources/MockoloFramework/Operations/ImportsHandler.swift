@@ -24,7 +24,6 @@ func handleImports(pathToImportsMap: ImportMap,
     var topLevelImports: [Import] = []
     var conditionalBlocks: [ConditionalImportBlock] = []
 
-    // 1. Collect imports from all relevant files
     for (path, parsedImports) in pathToImportsMap {
         guard relevantPaths.contains(path) else { continue }
 
@@ -38,10 +37,8 @@ func handleImports(pathToImportsMap: ImportMap,
         }
     }
 
-    // 2. Sort conditional blocks by offset (file appearance order)
     conditionalBlocks.sort(by: { $0.offset < $1.offset })
 
-    // 3. Add custom imports
     if let customImports {
         topLevelImports.append(contentsOf: customImports.map {
             Import(moduleName: $0)
@@ -52,7 +49,6 @@ func handleImports(pathToImportsMap: ImportMap,
         topLevelImports.map { .simple($0) } + conditionalBlocks.map { .conditional($0) }
     }
 
-    // 4. Add testable imports if the import does not exist
     if let testableImports {
         let usedNames = Set(visitModuleName(contents))
         for name in testableImports {
@@ -94,7 +90,6 @@ private func renderImportContents(
             }
             simpleImports.append(`import`)
         case .conditional(let block):
-            // First output accumulated simple imports
             resolveAccumulatedSimpleImports()
 
             var result = ""
@@ -107,7 +102,6 @@ private func renderImportContents(
                 case .else:
                     result += "#else\n"
                 }
-                // Recursively render nested block
                 result += renderImportContents(clause.contents, excludeImports: excludeImports, testableImports: testableImports)
                 result += "\n"
             }

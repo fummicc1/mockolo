@@ -148,7 +148,6 @@ struct Executor: ParsableCommand {
 
         srcDirs = self.sourceDirs.map(fullPath)
 
-        // If source file list exists, source files value will be overridden (see the usage in setupArguments above)
         if let srcList = sourceFileList {
             let text = try? String(contentsOfFile: srcList, encoding: String.Encoding.utf8)
             srcs = text?.components(separatedBy: "\n").filter{!$0.isEmpty}.map(fullPath) ?? []
@@ -161,7 +160,6 @@ struct Executor: ParsableCommand {
         }
     }
 
-    // Source paths to be used in `run`
     private var srcDirs: [String] = []
     private var srcs: [String] = []
 
@@ -180,12 +178,10 @@ struct Executor: ParsableCommand {
         let outputFilePath = fullPath(self.outputFilePath)
 
         var mockFilePaths: [String]?
-        // First see if a list of mock files are stored in a file
         if let mockList = self.mockFileList {
             let text = try? String(contentsOfFile: mockList, encoding: String.Encoding.utf8)
             mockFilePaths = text?.components(separatedBy: "\n").filter{!$0.isEmpty}.map(fullPath)
         } else {
-            // If not, see if a list of mock files are directly passed in
             mockFilePaths = self.mockFilePaths.map(fullPath)
         }
 

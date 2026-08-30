@@ -75,7 +75,6 @@ public func generate(sourceDirs: [String],
                                     }
         }
     }
-    // Build table mapping protocol name (inheritedType) => mock entity (entity)
     for entity in parentMocks.values {
         for inheritedType in entity.entityNode.inheritedTypes {
             parentMocksByInheritedType[inheritedType] = entity
