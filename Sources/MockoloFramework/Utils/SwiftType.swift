@@ -582,7 +582,6 @@ extension SwiftType {
     init(typeSyntax: TypeSyntax) {
         switch typeSyntax.as(TypeSyntaxEnum.self) {
         case .arrayType(let syntax):
-            // [T]
             let elementType = SwiftType(typeSyntax: syntax.element)
             self.kind = .nominal(.init(name: .arrayTypeSugarName, genericParameterTypes: [elementType]))
 
@@ -594,13 +593,11 @@ extension SwiftType {
             self.kind = .nominal(.init(name: syntax.trimmedDescription))
 
         case .dictionaryType(let syntax):
-            // [T: U]
             let keyType = SwiftType(typeSyntax: syntax.key)
             let valueType = SwiftType(typeSyntax: syntax.value)
             self.kind = .nominal(.init(name: .dictionaryTypeSugarName, genericParameterTypes: [keyType, valueType]))
 
         case .tupleType(let syntax):
-            // (T, u: U)
             let elements = syntax.elements.map {
                 SwiftType.Tuple.Element(
                     label: $0.firstName?.text, // Tuple element cannot have two labels
@@ -610,7 +607,6 @@ extension SwiftType {
             self.kind = .tuple(.init(elements: elements))
 
         case .functionType(let syntax):
-            // (T) -> U
             self.kind = .closure(.init(
                 isAsync: syntax.effectSpecifiers?.asyncSpecifier != nil,
                 throwing: ThrowingKind(syntax.effectSpecifiers?.throwsClause),
@@ -625,17 +621,14 @@ extension SwiftType {
             ))
 
         case .optionalType(let syntax):
-            // T?
             let base = SwiftType(typeSyntax: syntax.wrappedType)
             self = base.optionalWrapped()
 
         case .implicitlyUnwrappedOptionalType(let syntax):
-            // T!
             let base = SwiftType(typeSyntax: syntax.wrappedType)
             self = base.iuoWrapped()
 
         case .identifierType(let syntax):
-            // T<U>
             let name = syntax.name.trimmedDescription
             let generics = syntax.genericArgumentClause?.arguments.compactMap {
                 $0.argument.as(TypeSyntax.self).flatMap {
@@ -662,7 +655,6 @@ extension SwiftType {
             ))
 
         case .memberType(let syntax):
-            // T.U
             let name = syntax.name.trimmedDescription
             let generics = syntax.genericArgumentClause?.arguments.compactMap {
                 $0.argument.as(TypeSyntax.self).flatMap {
@@ -682,7 +674,6 @@ extension SwiftType {
             self.attributes += syntax.attributes.map(\.trimmedDescription)
 
         case .compositionType(let syntax):
-            // P & Q
             let elements = syntax.elements.map { SwiftType(typeSyntax: $0.type) }
             self.kind = .composition(.init(elements: elements))
 
