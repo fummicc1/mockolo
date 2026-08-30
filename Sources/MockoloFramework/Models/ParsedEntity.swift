@@ -49,7 +49,6 @@ struct ResolvedEntity {
     private func sortedInitVars(`in` models: [VariableModel]) -> [VariableModel] {
         let (unprocessed, processed) = models.filter(\.canBeInitParam).partitioned(by: \.processed)
 
-        // Named params in init should be unique. Add a duplicate param check to ensure it.
         let curVarsSorted = unprocessed.sorted(path: \.offset, fallback: \.name)
 
         let curVarNames = curVarsSorted.map(\.name)

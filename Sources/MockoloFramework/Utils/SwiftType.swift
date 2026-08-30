@@ -269,7 +269,6 @@ struct SwiftType: Equatable, CustomStringConvertible {
 
         let isNominal = if case .nominal = kind { true } else { false }
 
-        // Use force unwrapped for the underlying type so it doesn't always have to be set in the init (need to allow blank init).
         if isClosure && !isNominal {
             ret = ret.copy(
                 kind: .tuple(.init(elements: [.init(type: .init(kind: ret.kind))]))
