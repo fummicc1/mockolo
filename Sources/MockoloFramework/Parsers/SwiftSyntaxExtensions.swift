@@ -787,8 +787,6 @@ final class EntityVisitor: SyntaxVisitor {
         return .skipChildren
     }
 
-    /// Builds the `Entity` for a protocol declaration. Shared by the normal traversal and the
-    /// top-level `#if` parser so both paths discover protocols identically.
     private func makeProtocolEntity(_ node: ProtocolDeclSyntax) -> Entity? {
         let metadata = node.annotationMetadata(with: annotation)
         return Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: false, metadata: metadata, processed: false)
@@ -809,8 +807,6 @@ final class EntityVisitor: SyntaxVisitor {
         return node.genericParameterClause != nil ? .skipChildren : .visitChildren
     }
 
-    /// Builds the `Entity` for a class declaration (mock-file scan vs annotated source). Shared by
-    /// the normal traversal and the top-level `#if` parser.
     private func makeClassEntity(_ node: ClassDeclSyntax) -> Entity? {
         if scanAsMockfile || node.nameText.hasSuffix("Mock") {
             // this mock class node must be public else wouldn't have compiled before
@@ -841,9 +837,6 @@ final class EntityVisitor: SyntaxVisitor {
             return .visitChildren
         }
 
-        // Parse the block once, collecting imports AND declarations in source order. Treating a
-        // non-fileMacro `#if` as import-only (and skipping children) used to drop protocols/classes
-        // declared inside it — the top-level `#if` regression this restores.
         let block = parseTopLevelIfConfig(node)
         if block.containsEntities {
             topLevelConditionals.append(block)
@@ -854,11 +847,6 @@ final class EntityVisitor: SyntaxVisitor {
         return .skipChildren
     }
 
-    /// Recursively parses a top-level `IfConfigDeclSyntax` into a `ConditionalBlock` whose leaves are
-    /// imports, mockable declarations (protocol/class), or nested blocks. Discovered entities are
-    /// also appended to `entities` so they flow through resolution; member parsing of those entities
-    /// happens later from their stored nodes (independent of this visitor), so members — including
-    /// nested member-level `#if` — are fully supported.
     private func parseTopLevelIfConfig(_ node: IfConfigDeclSyntax) -> ConditionalBlock<TopLevelConditionalLeaf> {
         var clauseList = [ConditionalBlock<TopLevelConditionalLeaf>.Clause]()
 

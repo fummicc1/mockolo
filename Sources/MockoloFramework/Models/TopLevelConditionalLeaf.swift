@@ -14,9 +14,6 @@
 //  limitations under the License.
 //
 
-/// A leaf of a top-level `#if` block. Unlike member-level (`Model`) or import-only
-/// (`ImportContent`) blocks, a top-level clause can mix imports and declarations, so its leaf is a
-/// small union that preserves source order within the clause.
 indirect enum TopLevelConditionalLeaf {
     case `import`(Import)
     case entity(Entity)
@@ -24,7 +21,6 @@ indirect enum TopLevelConditionalLeaf {
 }
 
 extension ConditionalBlock where Leaf == TopLevelConditionalLeaf {
-    /// Whether any clause (recursively) declares a mockable entity.
     var containsEntities: Bool {
         clauses.contains { clause in
             clause.elements.contains { leaf in
@@ -40,8 +36,6 @@ extension ConditionalBlock where Leaf == TopLevelConditionalLeaf {
         }
     }
 
-    /// All entity offsets declared in this block, so flat rendering can skip the entities that are
-    /// rendered (wrapped in their `#if` directives) by `renderConditionalBlocks`.
     func entityOffsets() -> [Int64] {
         clauses.flatMap { clause in
             clause.elements.flatMap { leaf -> [Int64] in
@@ -57,9 +51,6 @@ extension ConditionalBlock where Leaf == TopLevelConditionalLeaf {
         }
     }
 
-    /// Lowers to the import pipeline, preserving the `#if`/`#elseif`/`#else` structure so
-    /// conditional imports keep their directives. Returns nil when no clause carries an import, so a
-    /// declaration-only block never emits a stray empty import block.
     func loweredToImports() -> ConditionalBlock<ImportContent>? {
         var hasImport = false
         let importClauses = clauses.map { clause -> ConditionalBlock<ImportContent>.Clause in

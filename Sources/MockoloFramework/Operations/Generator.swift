@@ -157,8 +157,6 @@ public func generate(sourceDirs: [String],
         enableFuncArgsHistory: enableFuncArgsHistory,
         disableCombineDefaultValues: disableCombineDefaultValues
     )
-    // Entities declared inside a top-level `#if` are rendered (wrapped in their directives) by
-    // `renderConditionalBlocks`; skip them in the flat pass so each mock is emitted exactly once.
     let conditionalOffsets = Set(topLevelConditionalBlocks.flatMap { $0.entityOffsets() })
     let resolvedByOffset = Dictionary(
         resolvedEntities.map { ($0.entity.entityNode.offset, $0) },

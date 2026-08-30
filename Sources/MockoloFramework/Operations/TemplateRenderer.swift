@@ -32,9 +32,6 @@ func renderTemplates(entities: [ResolvedEntity],
     }
 }
 
-/// Renders mocks for entities declared inside top-level `#if` blocks, re-wrapping each in the
-/// original `#if`/`#elseif`/`#else` directives so the generated file compiles under the same
-/// build configurations as the source.
 func renderConditionalBlocks(_ blocks: [ConditionalBlock<TopLevelConditionalLeaf>],
                              resolvedByOffset: [Int64: ResolvedEntity],
                              arguments: GenerationArguments,
@@ -61,7 +58,6 @@ private func renderConditionalBlock(_ block: ConditionalBlock<TopLevelConditiona
         for leaf in clause.elements {
             switch leaf {
             case .import:
-                // Imports are emitted by the imports section (ImportsHandler), not here.
                 break
             case .entity(let entity):
                 if let resolved = resolvedByOffset[entity.entityNode.offset],

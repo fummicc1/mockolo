@@ -15,7 +15,6 @@
 //
 
 /// Represents import content: either a simple import statement or a nested conditional block.
-/// Conditional import blocks reuse the shared `ConditionalBlock` structure (leaf == `ImportContent`).
 indirect enum ImportContent {
     case simple(Import)
     case conditional(ConditionalBlock<ImportContent>)

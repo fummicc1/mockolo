@@ -1,7 +1,5 @@
 import MockoloFramework
 
-// (a) A protocol declared inside a top-level `#if` is discovered, and its generated mock is wrapped
-// in the same `#if`. This is the core regression (previously the block was treated as import-only).
 let topLevelIfProtocol = """
 #if DEBUG
 /// @mockable
@@ -28,8 +26,6 @@ public class DebugServiceMock: DebugService {
 #endif
 """
 
-// (b) `#if` / `#elseif` / `#else` each declaring a different protocol: one block, each branch keeps
-// its own mock. Proves branches cannot be wrapped independently.
 let ifElseIfElseProtocols = """
 #if ALPHA
 /// @mockable
@@ -89,8 +85,6 @@ public class CServiceMock: CService {
 #endif
 """
 
-// (c) Imports and a protocol mixed in one `#if`: the import is lowered to the imports section (still
-// guarded), and the protocol mock is wrapped in its `#if` in the entity section.
 let ifImportAndProtocol = """
 #if DEBUG
 import Combine
@@ -120,7 +114,6 @@ public class CImportServiceMock: CImportService {
 #endif
 """
 
-// (d) Nested top-level `#if`: both directive levels are preserved around the mock.
 let nestedTopLevelIf = """
 #if ALPHA
 #if BETA
@@ -150,9 +143,6 @@ public class NestedServiceMock: NestedService {
 #endif
 """
 
-// (f) A class declared inside a top-level `#if`, with members AND a member-level nested `#if`.
-// Member parsing is independent of the top-level visitor, so all members (and the inner `#if`) are
-// fully generated — this is the "class members inside `#if`" requirement.
 let classInTopLevelIf = """
 #if DEBUG
 /// @mockable

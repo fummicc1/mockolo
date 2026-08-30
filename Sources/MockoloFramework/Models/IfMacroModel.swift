@@ -31,7 +31,6 @@ enum IfClauseType {
 }
 
 final class IfMacroModel: Model {
-    /// A member-level conditional-compilation clause: `(overloadingResolvedName, Model)` leaves.
     typealias Clause = ConditionalBlock<(String, Model)>.Clause
 
     let block: ConditionalBlock<(String, Model)>
