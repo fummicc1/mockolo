@@ -14,25 +14,8 @@
 //  limitations under the License.
 //
 
-/// Represents import content: either a simple import statement or a nested conditional block
+/// Represents import content: either a simple import statement or a nested conditional block.
 indirect enum ImportContent {
     case simple(Import)
-    case conditional(ConditionalImportBlock)
-}
-
-/// Represents a conditional import block (#if/#elseif/#else/#endif)
-struct ConditionalImportBlock {
-    /// Represents a single clause in a conditional import block
-    struct Clause {
-        var type: IfClauseType
-        var contents: [ImportContent]
-    }
-
-    let clauses: [Clause]
-    let offset: Int64
-
-    init(clauses: [Clause], offset: Int64) {
-        self.clauses = clauses
-        self.offset = offset
-    }
+    case conditional(ConditionalBlock<ImportContent>)
 }

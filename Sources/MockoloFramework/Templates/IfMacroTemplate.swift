@@ -23,20 +23,10 @@ extension IfMacroModel {
         var lines = [String]()
 
         for clause in clauses {
-            // Render the directive line
-            let directive: String
-            switch clause.type {
-            case .if(let condition):
-                directive = "\(1.tab)#if \(condition)"
-            case .elseif(let condition):
-                directive = "\(1.tab)#elseif \(condition)"
-            case .else:
-                directive = "\(1.tab)#else"
-            }
-            lines.append(directive)
+            lines.append(clause.type.directiveLine(indent: 1))
 
             // Render entities in this clause
-            let rendered = clause.entities
+            let rendered = clause.elements
                 .compactMap { model in
                     model.1.render(
                         context: .init(
@@ -54,7 +44,7 @@ extension IfMacroModel {
             }
         }
 
-        lines.append("\(1.tab)#endif")
+        lines.append(IfClauseType.endIfLine(indent: 1))
         return lines.joined(separator: "\n")
     }
 }

@@ -22,7 +22,7 @@ func handleImports(pathToImportsMap: ImportMap,
                    testableImports: [String]?,
                    relevantPaths: [String]) -> String {
     var topLevelImports: [Import] = []
-    var conditionalBlocks: [ConditionalImportBlock] = []
+    var conditionalBlocks: [ConditionalBlock<ImportContent>] = []
 
     // 1. Collect imports from all relevant files
     for (path, parsedImports) in pathToImportsMap {
@@ -99,19 +99,12 @@ private func renderImportContents(
 
             var result = ""
             for clause in block.clauses {
-                switch clause.type {
-                case .if(let condition):
-                    result += "#if \(condition)\n"
-                case .elseif(let condition):
-                    result += "#elseif \(condition)\n"
-                case .else:
-                    result += "#else\n"
-                }
+                result += clause.type.directiveLine(indent: 0) + "\n"
                 // Recursively render nested block
-                result += renderImportContents(clause.contents, excludeImports: excludeImports, testableImports: testableImports)
+                result += renderImportContents(clause.elements, excludeImports: excludeImports, testableImports: testableImports)
                 result += "\n"
             }
-            result += "#endif"
+            result += IfClauseType.endIfLine(indent: 0)
             clauseLines.append(result)
         }
     }
@@ -126,7 +119,7 @@ private func visitModuleName(_ contents: [ImportContent]) -> [String] {
         case .simple(let `import`):
             return [`import`.moduleName]
         case .conditional(let block):
-            return visitModuleName(block.clauses.flatMap(\.contents))
+            return visitModuleName(block.clauses.flatMap(\.elements))
         }
     }
 }

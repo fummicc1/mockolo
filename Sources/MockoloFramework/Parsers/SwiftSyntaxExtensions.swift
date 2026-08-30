@@ -261,7 +261,7 @@ extension IfConfigDeclSyntax {
 
             clauseList.append(IfMacroModel.Clause(
                 type: clauseType,
-                entities: uniqueSubModels
+                elements: uniqueSubModels
             ))
         }
 
@@ -765,6 +765,7 @@ extension TypeAliasDeclSyntax {
 final class EntityVisitor: SyntaxVisitor {
     var entities: [Entity] = []
     var imports: [ImportContent] = []
+    var topLevelConditionals: [ConditionalBlock<TopLevelConditionalLeaf>] = []
     let annotation: String
     let fileMacro: String
     let path: String
@@ -780,11 +781,15 @@ final class EntityVisitor: SyntaxVisitor {
     }
 
     override func visit(_ node: ProtocolDeclSyntax) -> SyntaxVisitorContinueKind {
-        let metadata = node.annotationMetadata(with: annotation)
-        if let ent = Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: false, metadata: metadata, processed: false) {
+        if let ent = makeProtocolEntity(node) {
             entities.append(ent)
         }
         return .skipChildren
+    }
+
+    private func makeProtocolEntity(_ node: ProtocolDeclSyntax) -> Entity? {
+        let metadata = node.annotationMetadata(with: annotation)
+        return Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: false, metadata: metadata, processed: false)
     }
 
     override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -796,20 +801,21 @@ final class EntityVisitor: SyntaxVisitor {
     }
 
     override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
-        if scanAsMockfile || node.nameText.hasSuffix("Mock") {
-            // this mock class node must be public else wouldn't have compiled before
-            if let ent = Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: false, metadata: nil, processed: true) {
-                entities.append(ent)
-            }
-        } else {
-            if declType == .classType || declType == .all {
-                let metadata = node.annotationMetadata(with: annotation)
-                if let ent = Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: node.isFinal, metadata: metadata, processed: false) {
-                    entities.append(ent)
-                }
-            }
+        if let ent = makeClassEntity(node) {
+            entities.append(ent)
         }
         return node.genericParameterClause != nil ? .skipChildren : .visitChildren
+    }
+
+    private func makeClassEntity(_ node: ClassDeclSyntax) -> Entity? {
+        if scanAsMockfile || node.nameText.hasSuffix("Mock") {
+            // this mock class node must be public else wouldn't have compiled before
+            return Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: false, metadata: nil, processed: true)
+        } else if declType == .classType || declType == .all {
+            let metadata = node.annotationMetadata(with: annotation)
+            return Entity.node(with: node, filepath: path, isPrivate: node.isPrivate, isFinal: node.isFinal, metadata: metadata, processed: false)
+        }
+        return nil
     }
 
     override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -831,44 +837,55 @@ final class EntityVisitor: SyntaxVisitor {
             return .visitChildren
         }
 
-        // Parse conditional import block recursively
-        let block = parseIfConfigDecl(node)
-        imports.append(.conditional(block))
+        let block = parseTopLevelIfConfig(node)
+        if block.containsEntities {
+            topLevelConditionals.append(block)
+        }
+        if let importBlock = block.loweredToImports() {
+            imports.append(.conditional(importBlock))
+        }
         return .skipChildren
     }
 
-    /// Recursively parses an IfConfigDeclSyntax into a ConditionalImportBlock
-    private func parseIfConfigDecl(_ node: IfConfigDeclSyntax) -> ConditionalImportBlock {
-        var clauseList = [ConditionalImportBlock.Clause]()
+    private func parseTopLevelIfConfig(_ node: IfConfigDeclSyntax) -> ConditionalBlock<TopLevelConditionalLeaf> {
+        var clauseList = [ConditionalBlock<TopLevelConditionalLeaf>.Clause]()
 
         for cl in node.clauses {
             guard let clauseType = IfClauseType(cl) else {
                 continue
             }
 
-            var contents = [ImportContent]()
+            var elements = [TopLevelConditionalLeaf]()
             if let list = cl.elements?.as(CodeBlockItemListSyntax.self) {
                 for el in list {
-                    if let importItem = el.item.as(ImportDeclSyntax.self) {
-                        // Simple import
+                    let item = el.item
+                    if let importItem = item.as(ImportDeclSyntax.self) {
                         if let imp = Import(line: importItem.trimmedDescription) {
-                            contents.append(.simple(imp))
+                            elements.append(.import(imp))
                         }
-                    } else if let nested = el.item.as(IfConfigDeclSyntax.self) {
-                        // Nested #if block (recursive)
-                        let nestedBlock = parseIfConfigDecl(nested)
-                        contents.append(.conditional(nestedBlock))
+                    } else if let proto = item.as(ProtocolDeclSyntax.self) {
+                        if let ent = makeProtocolEntity(proto) {
+                            entities.append(ent)
+                            elements.append(.entity(ent))
+                        }
+                    } else if let cls = item.as(ClassDeclSyntax.self) {
+                        if let ent = makeClassEntity(cls) {
+                            entities.append(ent)
+                            elements.append(.entity(ent))
+                        }
+                    } else if let nested = item.as(IfConfigDeclSyntax.self) {
+                        elements.append(.nested(parseTopLevelIfConfig(nested)))
                     }
                 }
             }
 
-            clauseList.append(ConditionalImportBlock.Clause(
+            clauseList.append(ConditionalBlock<TopLevelConditionalLeaf>.Clause(
                 type: clauseType,
-                contents: contents
+                elements: elements
             ))
         }
 
-        return ConditionalImportBlock(clauses: clauseList, offset: node.offset)
+        return ConditionalBlock<TopLevelConditionalLeaf>(clauses: clauseList, offset: node.offset)
     }
 
     override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {

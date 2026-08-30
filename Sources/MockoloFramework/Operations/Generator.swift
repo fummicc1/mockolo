@@ -58,12 +58,13 @@ public func generate(sourceDirs: [String],
     var annotatedProtocolMap = [String: Entity]()
     var pathToImportsMap = ImportMap()
     var relevantPaths = [String]()
+    var topLevelConditionalBlocks = [ConditionalBlock<TopLevelConditionalLeaf>]()
 
     signpost_begin(name: "Process input")
     let t0 = CFAbsoluteTimeGetCurrent()
     log("Process input mock files...", level: .info)
     if let mockFilePaths = mockFilePaths, !mockFilePaths.isEmpty {
-        parser.parseProcessedDecls(mockFilePaths, fileMacro: macro) { (elements, imports) in
+        parser.parseProcessedDecls(mockFilePaths, fileMacro: macro) { (elements, imports, _) in
                                     elements.forEach { element in
                                         parentMocks[element.entityNode.nameText] = element
                                     }
@@ -94,7 +95,7 @@ public func generate(sourceDirs: [String],
                       exclusionSuffixes: exclusionSuffixes,
                       annotation: annotation,
                       fileMacro: macro,
-                      declType: declType) { (elements, imports) in
+                      declType: declType) { (elements, imports, conditionals) in
                         elements.forEach { element in
                             protocolMap[element.entityNode.nameText] = element
                             if element.isAnnotated {
@@ -106,6 +107,7 @@ public func generate(sourceDirs: [String],
                                 pathToImportsMap[path] = importMap
                             }
                         }
+                        topLevelConditionalBlocks.append(contentsOf: conditionals)
     }
     signpost_end(name: "Generate protocol map")
     let t2 = CFAbsoluteTimeGetCurrent()
@@ -148,15 +150,29 @@ public func generate(sourceDirs: [String],
     
     signpost_begin(name: "Render models")
     log("Render models with templates...", level: .info)
+    let arguments = GenerationArguments(
+        useTemplateFunc: useTemplateFunc,
+        allowSetCallCount: allowSetCallCount,
+        mockFinal: mockFinal,
+        enableFuncArgsHistory: enableFuncArgsHistory,
+        disableCombineDefaultValues: disableCombineDefaultValues
+    )
+    let conditionalOffsets = Set(topLevelConditionalBlocks.flatMap { $0.entityOffsets() })
+    let resolvedByOffset = Dictionary(
+        resolvedEntities.map { ($0.entity.entityNode.offset, $0) },
+        uniquingKeysWith: { first, _ in first }
+    )
+    let flatEntities = resolvedEntities.filter { !conditionalOffsets.contains($0.entity.entityNode.offset) }
     renderTemplates(
-        entities: resolvedEntities,
-        arguments: .init(
-            useTemplateFunc: useTemplateFunc,
-            allowSetCallCount: allowSetCallCount,
-            mockFinal: mockFinal,
-            enableFuncArgsHistory: enableFuncArgsHistory,
-            disableCombineDefaultValues: disableCombineDefaultValues
-        )
+        entities: flatEntities,
+        arguments: arguments
+    ) { (mockString: String, offset: Int64) in
+                        candidates.append((mockString, offset))
+    }
+    renderConditionalBlocks(
+        topLevelConditionalBlocks,
+        resolvedByOffset: resolvedByOffset,
+        arguments: arguments
     ) { (mockString: String, offset: Int64) in
                         candidates.append((mockString, offset))
     }
